@@ -1,22 +1,13 @@
 import json
 import sqlite3
-import tempfile
-import unittest
 from contextlib import closing
 from pathlib import Path
 
 from app import create_app
+from helpers import AppTestCase
 
 
-class InventoryTest(unittest.TestCase):
-    def setUp(self):
-        temp = tempfile.TemporaryDirectory()
-        self.addCleanup(temp.cleanup)
-        self.directory = Path(temp.name)
-        self.database = self.directory / "test.sqlite3"
-        self.app = create_app({"TESTING": True, "DATABASE": self.database})
-        self.client = self.app.test_client()
-
+class InventoryTest(AppTestCase):
     def add_screen(self):
         return self.client.post("/parts", data={"sku": "scr-01", "name": "Phone screen"})
 
@@ -36,8 +27,12 @@ class InventoryTest(unittest.TestCase):
         source.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
         return self.app.test_cli_runner().invoke(args=["seed-demo", str(source)])
 
+    def set_stock(self, stock, part_id=1):
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("UPDATE parts SET stock = ? WHERE id = ?", (stock, part_id))
+
     def test_empty_inventory_renders(self):
-        page = self.client.get("/")
+        page = self.client.get("/inventory")
         self.assertEqual(page.status_code, 200)
         self.assertIn(b"No parts yet.", page.data)
         self.assertIn(b"No movements yet.", page.data)
@@ -59,7 +54,8 @@ class InventoryTest(unittest.TestCase):
         self.assertEqual(self.snapshot(), ([("SCR-01", "Phone screen", 8)], [(1, 10), (1, -2)]))
 
         restarted = create_app({"TESTING": True, "DATABASE": self.database}).test_client()
-        page = restarted.get("/")
+        self.sign_in(restarted)
+        page = restarted.get("/inventory")
         self.assertIn(b'<td class="number">8</td>', page.data)
         self.assertIn(b">Received<", page.data)
         self.assertIn(b">Issued<", page.data)
@@ -122,3 +118,66 @@ class InventoryTest(unittest.TestCase):
         self.assertNotEqual(result.exit_code, 0)
         self.assertIn("Row 2: Duplicate part code SCR-01.", result.output)
         self.assertEqual(self.snapshot(), ([], []))
+
+    def test_inventory_requires_sign_in(self):
+        response = self.app.test_client().get("/inventory")
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
+
+    def test_low_badge_follows_threshold(self):
+        self.add_screen()
+        badge = b'<span class="badge badge-warn">Low</span>'
+        self.set_stock(5)
+        self.assertIn(badge, self.client.get("/inventory").data)
+        self.set_stock(6)
+        self.assertNotIn(badge, self.client.get("/inventory").data)
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("INSERT INTO settings (key, value) VALUES ('low_stock', '10')")
+        self.assertIn(badge, self.client.get("/inventory").data)
+
+    def test_search_filters_stock_by_code_or_name(self):
+        self.add_screen()
+        self.client.post("/parts", data={"sku": "cbl-01", "name": "Charging cable"})
+        page = self.client.get("/inventory?q=CABLE")
+        self.assertIn(b"<td>CBL-01</td>", page.data)
+        self.assertNotIn(b"<td>SCR-01</td>", page.data)
+        page = self.client.get("/inventory?q=scr")
+        self.assertIn(b"<td>SCR-01</td>", page.data)
+        self.assertNotIn(b"<td>CBL-01</td>", page.data)
+        self.assertIn(b"No parts match", self.client.get("/inventory?q=missing").data)
+
+    def test_recent_movements_show_last_ten(self):
+        self.add_screen()
+        for quantity in range(1, 13):
+            self.move("in", quantity)
+        page = self.client.get("/inventory").data
+        self.assertEqual(page.count(b">Received<"), 10)
+        self.assertIn(b">+12<", page)
+        self.assertNotIn(b">+2<", page)
+        self.assertEqual(self.client.get("/inventory/movements").data.count(b">Received<"), 12)
+
+    def test_history_filters_by_part_and_links_deals(self):
+        self.add_screen()
+        self.client.post("/parts", data={"sku": "cbl-01", "name": "Charging cable"})
+        self.move("in", 10)
+        self.move("in", 4, part_id=2)
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("INSERT INTO customers (name) VALUES ('Marta Lind')")
+            db.execute("INSERT INTO deals (customer_id, title) VALUES (1, 'Screens')")
+            db.execute("INSERT INTO movements (part_id, quantity, deal_id) VALUES (1, -3, 1)")
+
+        page = self.client.get("/inventory/movements").data
+        self.assertLess(page.index(b">-3<"), page.index(b">+4<"))
+        self.assertLess(page.index(b">+4<"), page.index(b">+10<"))
+        self.assertIn(b'href="/deals/1">Deal #1</a>', page)
+        self.assertIn(b"Manual", page)
+
+        page = self.client.get("/inventory/movements?part_id=2").data
+        self.assertIn(b">+4<", page)
+        self.assertNotIn(b">+10<", page)
+        self.assertNotIn(b"Deal #1", page)
+
+        for part_id in ("999", "abc"):
+            with self.subTest(part_id=part_id):
+                response = self.client.get(f"/inventory/movements?part_id={part_id}")
+                self.assertEqual(response.status_code, 404)
