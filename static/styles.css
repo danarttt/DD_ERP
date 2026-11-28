@@ -1,0 +1,75 @@
+:root {
+  color-scheme: light;
+  color: #152a29;
+  background: #eef4f1;
+  font: 100%/1.5 system-ui, sans-serif;
+  --line: #d5e2df;
+  --muted: #496461;
+  --accent: #146359;
+}
+
+* { box-sizing: border-box; }
+
+body { margin: 0; }
+
+main {
+  width: min(100% - 2rem, 61rem);
+  margin: 0 auto;
+  padding: 2.5rem 0;
+}
+
+header { margin-bottom: 1.75rem; }
+.project-name { color: var(--accent); font-size: .875rem; font-weight: 700; margin: 0 0 .25rem; }
+h1 { font-size: clamp(2rem, 6vw, 3.25rem); line-height: 1.12; letter-spacing: -.045em; margin: 0; }
+h2 { font-size: 1.15rem; margin: 0 0 .9rem; }
+
+.forms, .movement-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.panel { background: #fff; border: 1px solid var(--line); border-radius: .85rem; padding: 1.2rem; min-width: 0; }
+.table-panel { margin-top: 1rem; }
+form { display: flex; flex-direction: column; }
+label { display: block; margin: 0 0 .25rem; font-size: .875rem; font-weight: 650; }
+
+input, select {
+  display: block;
+  width: 100%;
+  min-height: 2.65rem;
+  margin: 0 0 .9rem;
+  padding: .4rem .65rem;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #93aaa6;
+  border-radius: .4rem;
+  font: inherit;
+}
+
+button {
+  align-self: flex-start;
+  border: 0;
+  border-radius: .4rem;
+  background: var(--accent);
+  color: #fff;
+  padding: .6rem 1rem;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+button:hover { background: #104c45; }
+:focus-visible { outline: 3px solid #2c8477; outline-offset: 2px; }
+.error { color: #852327; background: #fff0ed; border: 1px solid #e6b1ad; padding: .75rem 1rem; border-radius: .4rem; }
+.empty, .code { color: var(--muted); }
+.empty { margin: 0; }
+.code { display: block; font-size: .8em; }
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th, td { padding: .55rem .5rem; border-bottom: 1px solid var(--line); }
+th { background: #f3f7f5; color: var(--muted); font-size: .85rem; }
+td { overflow-wrap: anywhere; }
+.date { white-space: nowrap; }
+.number { text-align: right; font-variant-numeric: tabular-nums; }
+tbody tr:last-child td { border-bottom: 0; }
+
+@media (max-width: 42rem) {
+  main { padding-top: 1.5rem; }
+  .forms { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DD ERP | Parts inventory</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="project-name">DD ERP</p>
+      <h1>Parts inventory</h1>
+    </header>
+
+    {% if error %}
+      <p class="error" role="alert">{{ error }}</p>
+    {% endif %}
+
+    <div class="forms">
+      <section class="panel">
+        <h2>Add a part</h2>
+        <form action="{{ url_for('create_part') }}" method="post">
+          <label for="sku">Part code</label>
+          <input id="sku" name="sku" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9_\-]*"
+                 value="{{ form.get('sku', '') }}" required>
+          <label for="name">Part name</label>
+          <input id="name" name="name" maxlength="100" value="{{ form.get('name', '') }}" required>
+          <button type="submit">Add part</button>
+        </form>
+      </section>
+
+      <section class="panel">
+        <h2>Record a movement</h2>
+        {% if parts %}
+          <form action="{{ url_for('create_movement') }}" method="post">
+            <label for="part_id">Part</label>
+            <select id="part_id" name="part_id" required>
+              <option value="">Select a part</option>
+              {% for part in parts %}
+                <option value="{{ part.id }}" {% if form.get('part_id') == part.id|string %}selected{% endif %}>
+                  {{ part.sku }} · {{ part.name }}
+                </option>
+              {% endfor %}
+            </select>
+            <div class="movement-fields">
+              <div>
+                <label for="direction">Type</label>
+                <select id="direction" name="direction">
+                  <option value="in">Receive</option>
+                  <option value="out" {% if form.get('direction') == 'out' %}selected{% endif %}>Issue</option>
+                </select>
+              </div>
+              <div>
+                <label for="quantity">Quantity</label>
+                <input id="quantity" name="quantity" type="number" min="1" max="1000000"
+                       value="{{ form.get('quantity', '') }}" required>
+              </div>
+            </div>
+            <button type="submit">Save movement</button>
+          </form>
+        {% else %}
+          <p class="empty">Add a part to record a stock movement.</p>
+        {% endif %}
+      </section>
+    </div>
+
+    <section class="panel table-panel" aria-labelledby="stock">
+      <h2 id="stock">Current stock</h2>
+      {% if parts %}
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th scope="col">Code</th><th scope="col">Part</th><th scope="col" class="number">On hand</th></tr></thead>
+            <tbody>
+              {% for part in parts %}
+                <tr><td>{{ part.sku }}</td><td>{{ part.name }}</td><td class="number">{{ part.stock }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty">No parts yet.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel table-panel" aria-labelledby="history">
+      <h2 id="history">Movement history</h2>
+      {% if movements %}
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th scope="col">Time (UTC)</th><th scope="col">Part</th><th scope="col">Type</th><th scope="col" class="number">Change</th></tr>
+            </thead>
+            <tbody>
+              {% for movement in movements %}
+                <tr>
+                  <td class="date">{{ movement.created_at }}</td>
+                  <td>{{ movement.name }} <span class="code">{{ movement.sku }}</span></td>
+                  <td>{{ 'Received' if movement.quantity > 0 else 'Issued' }}</td>
+                  <td class="number">{{ '%+d'|format(movement.quantity) }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty">No movements yet.</p>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>
