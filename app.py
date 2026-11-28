@@ -8,6 +8,13 @@ from flask import Flask, g, redirect, render_template, request, url_for
 from inventory import add_part, open_database, record_movement, validate_part
 
 
+def parse_whole_number(text):
+    # int() also accepts "1_0", "+5" and non-ASCII digits, so check the text first.
+    if text and len(text) <= 19 and text.isascii() and text.isdigit():
+        return int(text)
+    return None
+
+
 def create_app(config=None):
     app = Flask(__name__)
     app.config.from_mapping(DATABASE=Path(app.instance_path) / "inventory.sqlite3")
@@ -63,10 +70,10 @@ def create_app(config=None):
         direction = request.form.get("direction")
         if direction not in {"in", "out"}:
             return show_inventory("Choose a movement type.", request.form)
-        part_id = request.form.get("part_id", type=int)
+        part_id = parse_whole_number(request.form.get("part_id"))
         if part_id is None or not 1 <= part_id <= 2**63 - 1:
             return show_inventory("Choose an existing part.", request.form)
-        quantity = request.form.get("quantity", type=int)
+        quantity = parse_whole_number(request.form.get("quantity"))
         if quantity is None or not 1 <= quantity <= 1_000_000:
             return show_inventory("Enter a whole quantity between 1 and 1,000,000.", request.form)
 
@@ -112,6 +119,8 @@ def create_app(config=None):
                         if stock:
                             record_movement(db, existing["id"], stock)
                         added += 1
+        except RecursionError as error:
+            raise click.ClickException("The JSON file is nested too deeply.") from error
         except (OSError, ValueError) as error:
             raise click.ClickException(str(error)) from error
         click.echo(f"Added {added} part(s). Skipped {len(rows) - added} existing part(s).")

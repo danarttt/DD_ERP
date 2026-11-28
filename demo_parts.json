@@ -1,1 +1,6 @@
-[]
+[
+  {"sku": "BAT-400", "name": "Battery 4000 mAh", "stock": 12},
+  {"sku": "PRT-0C1", "name": "USB-C charging port", "stock": 25},
+  {"sku": "CAM-130", "name": "Rear camera module 13 MP", "stock": 6},
+  {"sku": "CVR-221", "name": "Back cover, black"}
+]
