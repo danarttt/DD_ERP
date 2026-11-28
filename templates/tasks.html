@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Tasks{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>Tasks</h1>
+      <p>{{ counts.open }} open, {{ counts.done }} done</p>
+    </div>
+  </div>
+
+  {{ ui.error_box(error) }}
+
+  <nav class="subtabs" aria-label="Task views">
+    {% for key, label in views %}
+      <a href="{{ url_for('tasks.index', show=key) }}" {% if key == show %}class="active" aria-current="page"{% endif %}>{{ label }} ({{ counts[key] }})</a>
+    {% endfor %}
+  </nav>
+
+  <div class="grid-side">
+    <section class="panel">
+      {% if tasks %}
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Done</th><th scope="col">Task</th>
+                <th scope="col">Due</th><th scope="col">Customer</th><th scope="col"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for task in tasks %}
+                <tr>
+                  <td>
+                    <form action="{{ url_for('tasks.toggle', task_id=task.id) }}" method="post">
+                      <input type="hidden" name="show" value="{{ show }}">
+                      <button type="submit" class="button-secondary button-small check" aria-pressed="{{ 'true' if task.done else 'false' }}"
+                              aria-label="{{ 'Reopen' if task.done else 'Mark done' }}: {{ task.title }}">{% if task.done %}&#10003;{% else %}&nbsp;{% endif %}</button>
+                    </form>
+                  </td>
+                  <td {% if task.done %}class="done"{% endif %}>{{ task.title }}</td>
+                  <td class="date{% if task.due_date and not task.done and task.due_date < today %} overdue{% endif %}">{{ task.due_date or '' }}</td>
+                  <td>
+                    {% if task.customer_id %}
+                      <a href="{{ url_for('customers.detail', customer_id=task.customer_id) }}">{{ task.customer_name }}</a>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <form action="{{ url_for('tasks.delete', task_id=task.id) }}" method="post">
+                      <input type="hidden" name="show" value="{{ show }}">
+                      <button type="submit" class="button-danger button-small" aria-label="Delete: {{ task.title }}">Delete</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% elif show == 'done' %}
+        <p class="empty">No finished tasks yet.</p>
+      {% elif counts.all %}
+        <p class="empty">No open tasks.</p>
+      {% else %}
+        <p class="empty">No tasks yet.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <h2>New task</h2>
+      <form action="{{ url_for('tasks.create') }}" method="post">
+        <input type="hidden" name="show" value="{{ show }}">
+        {% if form.get('next') %}<input type="hidden" name="next" value="{{ form.get('next') }}">{% endif %}
+        <label for="title">Task</label>
+        <input id="title" name="title" maxlength="140" value="{{ form.get('title', '') }}" required>
+        <label for="due_date">Due date</label>
+        <input id="due_date" name="due_date" type="date" value="{{ form.get('due_date', '') }}">
+        <label for="customer_id">Customer</label>
+        <select id="customer_id" name="customer_id">
+          <option value="">No customer</option>
+          {% for customer in customers %}
+            <option value="{{ customer.id }}" {% if form.get('customer_id') == customer.id|string %}selected{% endif %}>{{ customer.name }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit">Add task</button>
+      </form>
+    </section>
+  </div>
+{% endblock %}

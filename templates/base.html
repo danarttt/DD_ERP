@@ -1,0 +1,61 @@
+{% import "_ui.html" as ui with context %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} | {{ workspace.company }}</title>
+  <script>
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem("dd-theme"); } catch (error) {}
+      var dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+    })();
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body data-tab-title="{{ self.title() }}">
+{% block body %}
+  {% set section = request.blueprint %}
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="{{ url_for('dashboard.index') }}">
+        <span class="brand-mark">{{ workspace.company[:2] | upper }}</span>
+        <span class="brand-name">{{ workspace.company }}</span>
+      </a>
+      <nav class="nav" aria-label="Main">
+        <a href="{{ url_for('dashboard.index') }}" {% if section == 'dashboard' %}class="active"{% endif %}>{{ ui.icon('home') }}Dashboard</a>
+        <p class="nav-group">CRM</p>
+        <a href="{{ url_for('customers.index') }}" {% if section == 'customers' %}class="active"{% endif %}>{{ ui.icon('customers') }}Customers</a>
+        <a href="{{ url_for('deals.index') }}" {% if section == 'deals' %}class="active"{% endif %}>{{ ui.icon('deals') }}Deals</a>
+        <a href="{{ url_for('tasks.index') }}" {% if section == 'tasks' %}class="active"{% endif %}>{{ ui.icon('tasks') }}Tasks</a>
+        <p class="nav-group">Inventory</p>
+        <a href="{{ url_for('inventory.index') }}" {% if request.endpoint == 'inventory.index' %}class="active"{% endif %}>{{ ui.icon('stock') }}Stock</a>
+        <a href="{{ url_for('inventory.movements') }}" {% if request.endpoint == 'inventory.movements' %}class="active"{% endif %}>{{ ui.icon('movements') }}Movements</a>
+      </nav>
+      <div class="sidebar-foot">
+        <a href="{{ url_for('settings.index') }}" {% if section == 'settings' %}class="active"{% endif %}>{{ ui.icon('settings') }}Settings</a>
+        <button type="button" class="nav-button" data-theme-toggle>{{ ui.icon('theme') }}<span data-theme-label>Dark theme</span></button>
+        <form action="{{ url_for('auth.logout') }}" method="post" data-clear-tabs>
+          <button type="submit" class="nav-button">{{ ui.icon('logout') }}Sign out</button>
+        </form>
+        <p class="who" title="{{ current_user.email }}">{{ current_user.name }}</p>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <div class="topbar">
+        <button type="button" class="icon-button menu-button" data-sidebar-toggle aria-label="Open menu" aria-controls="sidebar">{{ ui.icon('menu') }}</button>
+        <nav class="tabs" id="tabs" aria-label="Open pages"></nav>
+      </div>
+      <main class="content">
+        {{ ui.flashes() }}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+{% endblock %}
+</body>
+</html>

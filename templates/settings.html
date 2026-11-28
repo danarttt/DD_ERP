@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <h1>Settings</h1>
+    <p>Your account and the workspace everyone shares.</p>
+  </div>
+
+  {{ ui.error_box(error) }}
+
+  <div class="grid-2">
+    <div class="stack">
+      <section class="panel">
+        <div class="panel-head"><h2>Profile</h2></div>
+        {% if demo %}
+          <p>{{ current_user.name }} <span class="muted">{{ current_user.email }}</span></p>
+          <p class="muted small">{{ demo_note }}</p>
+        {% else %}
+          <form action="{{ url_for('settings.update_profile') }}" method="post">
+            <label for="name">Name</label>
+            <input id="name" name="name" maxlength="60" autocomplete="name"
+                   value="{{ form.get('name', current_user.name) }}" required>
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" maxlength="254" autocomplete="username"
+                   value="{{ form.get('email', current_user.email) }}" required>
+            <button type="submit">Save profile</button>
+          </form>
+        {% endif %}
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>Password</h2></div>
+        {% if demo %}
+          <p class="muted small">{{ demo_note }}</p>
+        {% else %}
+          <form action="{{ url_for('settings.change_password') }}" method="post">
+            <label for="current_password">Current password</label>
+            <input id="current_password" name="current_password" type="password" maxlength="128"
+                   autocomplete="current-password" required>
+            <label for="new_password">New password</label>
+            <input id="new_password" name="new_password" type="password" minlength="6"
+                   maxlength="128" autocomplete="new-password" required>
+            <p class="hint">At least 6 characters.</p>
+            <button type="submit">Change password</button>
+          </form>
+        {% endif %}
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="panel">
+        <div class="panel-head"><h2>Appearance</h2></div>
+        <div class="segmented" role="group" aria-label="Theme">
+          <button type="button" data-theme-set="light">Light</button>
+          <button type="button" data-theme-set="dark">Dark</button>
+          <button type="button" data-theme-set="system">System</button>
+        </div>
+        <p class="muted small">System follows the theme of your device.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>Workspace</h2></div>
+        <form action="{{ url_for('settings.update_workspace') }}" method="post">
+          <label for="company">Company name</label>
+          <input id="company" name="company" maxlength="40"
+                 value="{{ form.get('company', workspace.company) }}" required>
+          <div class="field-row">
+            <div>
+              <label for="currency">Currency symbol</label>
+              <input id="currency" name="currency" maxlength="3"
+                     value="{{ form.get('currency', workspace.currency) }}" required>
+            </div>
+            <div>
+              <label for="low_stock">Low stock threshold</label>
+              <input id="low_stock" name="low_stock" type="number" min="0" max="1000" step="1"
+                     value="{{ form.get('low_stock', workspace.low_stock) }}" required>
+            </div>
+          </div>
+          <p class="hint">Parts at or below the threshold are marked as low. These settings apply to all users.</p>
+          <button type="submit">Save workspace</button>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>Account</h2></div>
+        {% if demo %}
+          <p class="muted small">{{ demo_note }}</p>
+        {% else %}
+          <p class="muted small">Deleting your account removes your sign-in. Customers, deals and stock stay in the workspace.</p>
+          <form action="{{ url_for('settings.delete_account') }}" method="post">
+            <label><input type="checkbox" name="confirm" value="yes" required> I want to delete my account</label>
+            <button type="submit" class="button-danger">Delete account</button>
+          </form>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+{% endblock %}

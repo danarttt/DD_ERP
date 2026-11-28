@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>Dashboard</h1>
+      <p>Sales and stock at a glance.</p>
+    </div>
+  </div>
+
+  <div class="tiles">
+    <a class="tile" href="{{ url_for('inventory.index') }}">
+      <span class="tile-label">Parts in catalog</span>
+      <span class="tile-value">{{ totals.parts }}</span>
+    </a>
+    <a class="tile" href="{{ url_for('inventory.index') }}">
+      <span class="tile-label">Units on hand</span>
+      <span class="tile-value">{{ totals.units }}</span>
+    </a>
+    <a class="tile" href="{{ url_for('inventory.index') }}">
+      <span class="tile-label">Low stock</span>
+      <span class="tile-value">{{ totals.low }}</span>
+      <span class="tile-note">{{ workspace.low_stock }} or fewer on hand</span>
+    </a>
+    <a class="tile" href="{{ url_for('customers.index') }}">
+      <span class="tile-label">Customers</span>
+      <span class="tile-value">{{ totals.customers }}</span>
+    </a>
+    <a class="tile" href="{{ url_for('deals.index') }}">
+      <span class="tile-label">Open deals</span>
+      <span class="tile-value">{{ totals.open_deals }}</span>
+      <span class="tile-note">{{ money(totals.pipeline) }} in pipeline</span>
+    </a>
+    <a class="tile" href="{{ url_for('deals.index') }}">
+      <span class="tile-label">Won</span>
+      <span class="tile-value">{{ money(totals.won) }}</span>
+    </a>
+    <a class="tile" href="{{ url_for('tasks.index') }}">
+      <span class="tile-label">Open tasks</span>
+      <span class="tile-value">{{ totals.open_tasks }}</span>
+      <span class="tile-note">{{ totals.overdue }} overdue</span>
+    </a>
+  </div>
+
+  <div class="grid-side">
+    <div class="stack">
+      <section class="panel" aria-labelledby="pipeline">
+        <div class="panel-head">
+          <h2 id="pipeline">Pipeline by stage</h2>
+          <a href="{{ url_for('deals.index') }}">All deals</a>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Stage</th><th scope="col" class="number">Deals</th>
+                <th scope="col" class="number">Amount</th><th scope="col">Share</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in pipeline %}
+                <tr>
+                  <td><span class="badge stage-{{ row.stage }}">{{ row.label }}</span></td>
+                  <td class="number">{{ row.deals }}</td>
+                  <td class="number">{{ money(row.amount) }}</td>
+                  <td><div class="bar"><span style="width: {{ row.share }}%"></span></div></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="recent">
+        <div class="panel-head">
+          <h2 id="recent">Recent movements</h2>
+          <a href="{{ url_for('inventory.movements') }}">Full history</a>
+        </div>
+        {% if movements %}
+          <ul class="list">
+            {% for movement in movements %}
+              <li>
+                <span>
+                  {{ movement.name }}
+                  <span class="code">
+                    {{ movement.sku }} · {{ movement.created_at }} ·
+                    {% if movement.deal_id %}
+                      <a href="{{ url_for('deals.detail', deal_id=movement.deal_id) }}">Deal #{{ movement.deal_id }}</a>
+                    {% else %}
+                      Manual
+                    {% endif %}
+                  </span>
+                </span>
+                <span class="number">{{ '%+d'|format(movement.quantity) }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="empty">No movements yet.</p>
+        {% endif %}
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="panel" aria-labelledby="low">
+        <div class="panel-head">
+          <h2 id="low">Low stock</h2>
+          <a href="{{ url_for('inventory.index') }}">Stock</a>
+        </div>
+        {% if low_parts %}
+          <ul class="list">
+            {% for part in low_parts %}
+              <li>
+                <span>{{ part.name }} <span class="code">{{ part.sku }}</span></span>
+                <span class="badge {{ 'badge-warn' if part.stock else 'badge-danger' }}">{{ part.stock }} left</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% elif totals.parts %}
+          <p class="empty">Every part is above the threshold.</p>
+        {% else %}
+          <p class="empty">No parts yet.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel" aria-labelledby="upcoming">
+        <div class="panel-head">
+          <h2 id="upcoming">Upcoming tasks</h2>
+          <a href="{{ url_for('tasks.index') }}">All tasks</a>
+        </div>
+        {% if upcoming %}
+          <ul class="list">
+            {% for task in upcoming %}
+              <li>
+                <span>
+                  {{ task.title }}
+                  {% if task.customer_id %}
+                    <a class="code" href="{{ url_for('customers.detail', customer_id=task.customer_id) }}">{{ task.customer }}</a>
+                  {% endif %}
+                </span>
+                {% if task.due_date %}
+                  <span class="date small {{ 'overdue' if task.due_date < today else 'muted' }}">{{ task.due_date }}</span>
+                {% else %}
+                  <span class="small muted">No date</span>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="empty">No open tasks.</p>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Customers{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>Customers</h1>
+      <p>{{ total }} customer{{ '' if total == 1 else 's' }}</p>
+    </div>
+    <form class="inline actions" action="{{ url_for('customers.index') }}" method="get" role="search">
+      <input type="search" name="q" value="{{ search }}" placeholder="Name, company or email"
+             aria-label="Search customers">
+      <button type="submit" class="button-secondary">Search</button>
+      {% if search %}<a href="{{ url_for('customers.index') }}">Clear</a>{% endif %}
+    </form>
+  </div>
+
+  {{ ui.error_box(error) }}
+
+  <div class="grid-side">
+    <section class="panel">
+      {% if customers %}
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Name</th><th scope="col">Company</th><th scope="col">Email</th>
+                <th scope="col">Phone</th><th scope="col" class="number">Open deals</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for customer in customers %}
+                <tr>
+                  <td><a href="{{ url_for('customers.detail', customer_id=customer.id) }}">{{ customer.name }}</a></td>
+                  <td>{{ customer.company }}</td>
+                  <td>{{ customer.email }}</td>
+                  <td class="date">{{ customer.phone }}</td>
+                  <td class="number">{{ customer.open_deals }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% elif total %}
+        <p class="empty">No customers match "{{ search }}".</p>
+      {% else %}
+        <p class="empty">No customers yet.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <h2>New customer</h2>
+      <form action="{{ url_for('customers.create') }}" method="post">
+        <label for="name">Name</label>
+        <input id="name" name="name" maxlength="100" value="{{ form.get('name', '') }}" required>
+        <label for="company">Company</label>
+        <input id="company" name="company" maxlength="100" value="{{ form.get('company', '') }}">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" maxlength="254" value="{{ form.get('email', '') }}">
+        <label for="phone">Phone</label>
+        <input id="phone" name="phone" type="tel" maxlength="32" value="{{ form.get('phone', '') }}">
+        <button type="submit">Add customer</button>
+      </form>
+    </section>
+  </div>
+{% endblock %}

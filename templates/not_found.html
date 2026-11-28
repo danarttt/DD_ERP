@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Page not found{% endblock %}
+{% block content %}
+  <div class="page-head"><h1>Page not found</h1></div>
+  <p class="empty">Nothing lives at this address. <a href="{{ url_for('dashboard.index') }}">Back to the dashboard</a></p>
+{% endblock %}

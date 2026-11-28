@@ -1,0 +1,29 @@
+{% macro icon(name) -%}
+<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{%- if name == 'home' %}<path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9.5 21v-6h5v6"/>
+{%- elif name == 'customers' %}<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 15c1.7.800 2.7 2.5 3 5"/>
+{%- elif name == 'deals' %}<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>
+{%- elif name == 'tasks' %}<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/>
+{%- elif name == 'stock' %}<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>
+{%- elif name == 'movements' %}<path d="M4 8h14l-3-3M20 16H6l3 3"/>
+{%- elif name == 'settings' %}<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>
+{%- elif name == 'theme' %}<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>
+{%- elif name == 'logout' %}<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>
+{%- elif name == 'menu' %}<path d="M4 6h16M4 12h16M4 18h16"/>
+{%- endif -%}
+</svg>
+{%- endmacro %}
+
+{% macro flashes() %}
+  {% for message in get_flashed_messages() %}
+    <p class="flash" role="status">{{ message }}</p>
+  {% endfor %}
+{% endmacro %}
+
+{% macro error_box(error) %}
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% endmacro %}
+
+{% macro stage_badge(stage) -%}
+<span class="badge stage-{{ stage }}">{{ stage_labels[stage] }}</span>
+{%- endmacro %}
