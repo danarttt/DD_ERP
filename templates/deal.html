@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}{{ deal.title }}{% endblock %}
+{% block content %}
+  {% set won = deal.stage == 'won' %}
+  <div class="page-head">
+    <div>
+      <h1>{{ deal.title }}</h1>
+      <p>
+        <span class="badge stage-{{ deal.stage }}">{{ stage_labels[deal.stage] }}</span>
+        <a href="{{ url_for('customers.detail', customer_id=deal.customer_id) }}">{{ deal.customer_name }}</a>
+        · {{ money(deal.amount) }}
+      </p>
+    </div>
+    <div class="actions">
+      <a class="button button-secondary" href="{{ url_for('deals.index') }}">All deals</a>
+    </div>
+  </div>
+
+  {{ ui.error_box(error) }}
+
+  <div class="grid-side">
+    <div class="stack">
+      <section class="panel">
+        <h2>Parts</h2>
+        {% if items %}
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Part</th>
+                  <th scope="col" class="number">Quantity</th>
+                  <th scope="col" class="number">On hand</th>
+                  {% if not won %}<th scope="col"><span class="muted">Actions</span></th>{% endif %}
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in items %}
+                  <tr>
+                    <td>{{ item.name }} <span class="code">{{ item.sku }}</span></td>
+                    <td class="number">{{ item.quantity }}</td>
+                    <td class="number">
+                      {{ item.stock }}
+                      {% if is_open and item.stock < item.quantity %}
+                        <span class="badge badge-warn">Short by {{ item.quantity - item.stock }}</span>
+                      {% endif %}
+                    </td>
+                    {% if not won %}
+                      <td>
+                        <form action="{{ url_for('deals.delete_item', deal_id=deal.id, item_id=item.id) }}" method="post">
+                          <button type="submit" class="button-danger button-small"
+                                  aria-label="Remove {{ item.sku }}">Remove</button>
+                        </form>
+                      </td>
+                    {% endif %}
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="empty">No parts on this deal.</p>
+        {% endif %}
+      </section>
+
+      {% if won %}
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Stock movements</h2>
+            <a class="small" href="{{ url_for('inventory.movements') }}">All movements</a>
+          </div>
+          {% if movements %}
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Time (UTC)</th>
+                    <th scope="col">Part</th>
+                    <th scope="col" class="number">Change</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for movement in movements %}
+                    <tr>
+                      <td class="date">{{ movement.created_at }}</td>
+                      <td>{{ movement.name }} <span class="code">{{ movement.sku }}</span></td>
+                      <td class="number">{{ '%+d'|format(movement.quantity) }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="empty">This deal had no parts, so nothing was issued.</p>
+          {% endif %}
+        </section>
+      {% elif parts %}
+        <section class="panel">
+          <h2>Add a part</h2>
+          <form action="{{ url_for('deals.add_item', deal_id=deal.id) }}" method="post">
+            <div class="field-row">
+              <div>
+                <label for="part_id">Part</label>
+                <select id="part_id" name="part_id" required>
+                  <option value="">Select a part</option>
+                  {% for part in parts %}
+                    <option value="{{ part.id }}" {% if form.get('part_id') == part.id|string %}selected{% endif %}>
+                      {{ part.sku }} · {{ part.name }} ({{ part.stock }} on hand)
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div>
+                <label for="quantity">Quantity</label>
+                <input id="quantity" name="quantity" type="number" min="1" max="1000000" step="1"
+                       value="{{ form.get('quantity', '') }}" required>
+              </div>
+            </div>
+            <p class="hint">Choosing a part that is already on the deal replaces its quantity.</p>
+            <button type="submit">Save part</button>
+          </form>
+        </section>
+      {% else %}
+        <section class="panel">
+          <h2>Add a part</h2>
+          <p class="empty">There are no parts yet.
+            <a href="{{ url_for('inventory.index') }}">Add parts to stock</a> first.</p>
+        </section>
+      {% endif %}
+    </div>
+
+    <div class="stack">
+      {% if won %}
+        <section class="panel">
+          <h2>Closed</h2>
+          <p class="muted">This deal is won and closed. Its parts were issued from stock,
+            so it can no longer be changed.</p>
+        </section>
+      {% else %}
+        <section class="panel">
+          <h2>Stage</h2>
+          <form class="inline" action="{{ url_for('deals.set_stage', deal_id=deal.id) }}" method="post">
+            {% for stage, label in targets %}
+              <button type="submit" name="stage" value="{{ stage }}"
+                      {% if stage == 'lost' %}class="button-danger"{% elif stage != 'won' %}class="button-secondary"{% endif %}>
+                {{ label }}
+              </button>
+            {% endfor %}
+          </form>
+          {% if is_open %}
+            <p class="hint">Marking the deal as won issues its parts from stock and closes it.</p>
+          {% endif %}
+        </section>
+
+        <section class="panel">
+          <h2>Edit deal</h2>
+          <form action="{{ url_for('deals.update', deal_id=deal.id) }}" method="post">
+            <label for="customer_id">Customer</label>
+            <select id="customer_id" name="customer_id" required>
+              {% for customer in customers %}
+                <option value="{{ customer.id }}"
+                        {% if form.get('customer_id', deal.customer_id|string) == customer.id|string %}selected{% endif %}>
+                  {{ customer.name }}{% if customer.company %} · {{ customer.company }}{% endif %}
+                </option>
+              {% endfor %}
+            </select>
+            <label for="title">Title</label>
+            <input id="title" name="title" maxlength="120" value="{{ form.get('title', deal.title) }}" required>
+            <label for="amount">Amount, {{ workspace.currency }}</label>
+            <input id="amount" name="amount" type="number" min="0" max="100000000" step="1"
+                   value="{{ form.get('amount', deal.amount) }}">
+            <button type="submit">Save changes</button>
+          </form>
+        </section>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

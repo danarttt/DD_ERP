@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Movements{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>Movements</h1>
+      <p>Every receipt and issue, newest first.</p>
+    </div>
+    <div class="actions">
+      <a class="button button-secondary" href="{{ url_for('inventory.index') }}">Back to stock</a>
+    </div>
+  </div>
+
+  <section class="panel">
+    {% if parts %}
+      <form class="inline" action="{{ url_for('inventory.movements') }}" method="get">
+        <div>
+          <label for="part_id">Part</label>
+          <select id="part_id" name="part_id">
+            <option value="">All parts</option>
+            {% for part in parts %}
+              <option value="{{ part.id }}" {% if part.id == part_id %}selected{% endif %}>
+                {{ part.sku }} · {{ part.name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="button-secondary">Show</button>
+      </form>
+    {% endif %}
+
+    {% if movements %}
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Time (UTC)</th><th scope="col">Part</th><th scope="col">Type</th>
+              <th scope="col" class="number">Change</th><th scope="col">Source</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for movement in movements %}
+              <tr>
+                <td class="date">{{ movement.created_at }}</td>
+                <td>{{ movement.name }} <span class="code">{{ movement.sku }}</span></td>
+                <td>{{ 'Received' if movement.quantity > 0 else 'Issued' }}</td>
+                <td class="number">{{ '%+d'|format(movement.quantity) }}</td>
+                <td>
+                  {% if movement.deal_id %}
+                    <a href="{{ url_for('deals.detail', deal_id=movement.deal_id) }}">Deal #{{ movement.deal_id }}</a>
+                  {% else %}
+                    Manual
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% elif part_id %}
+      <p class="empty">No movements for this part yet.</p>
+    {% else %}
+      <p class="empty">No movements yet.</p>
+    {% endif %}
+  </section>
+{% endblock %}

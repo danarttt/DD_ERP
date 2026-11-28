@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Deals{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>Deals</h1>
+      <p>{{ deals|length }} {{ 'deal' if deals|length == 1 else 'deals' }} in the pipeline</p>
+    </div>
+    <div class="actions">
+      <a class="button" href="#new-deal">New deal</a>
+    </div>
+  </div>
+
+  {{ ui.error_box(error) }}
+
+  <nav class="subtabs" aria-label="Deal views">
+    <a href="{{ url_for('deals.index') }}" {% if view == 'board' %}class="active"{% endif %}>Board</a>
+    <a href="{{ url_for('deals.index', view='list') }}" {% if view == 'list' %}class="active"{% endif %}>List</a>
+  </nav>
+
+  {% if view == 'board' %}
+    <div class="board">
+      {% for column in columns %}
+        <section class="column" aria-label="{{ column.label }}">
+          <div class="column-head">
+            <span>{{ column.label }} <span class="muted">{{ column.deals|length }}</span></span>
+            <span class="muted">{{ money(column.total) }}</span>
+          </div>
+          {% for deal in column.deals %}
+            <div class="card">
+              <a class="card-title" href="{{ url_for('deals.detail', deal_id=deal.id) }}">{{ deal.title }}</a>
+              <div class="card-meta">
+                <span>{{ deal.customer_name }}</span>
+                <span>{{ money(deal.amount) }}</span>
+              </div>
+              {% if column.next_stage %}
+                <form action="{{ url_for('deals.set_stage', deal_id=deal.id) }}" method="post">
+                  <input type="hidden" name="stage" value="{{ column.next_stage }}">
+                  <input type="hidden" name="next" value="{{ url_for('deals.index') }}">
+                  <button type="submit" class="button-secondary button-small">{{ column.next_label }}</button>
+                </form>
+              {% endif %}
+            </div>
+          {% else %}
+            <p class="empty small">No deals.</p>
+          {% endfor %}
+        </section>
+      {% endfor %}
+    </div>
+  {% else %}
+    <section class="panel">
+      {% if deals %}
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Deal</th>
+                <th scope="col">Customer</th>
+                <th scope="col">Stage</th>
+                <th scope="col" class="number">Amount</th>
+                <th scope="col">Updated</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for deal in deals %}
+                <tr>
+                  <td><a href="{{ url_for('deals.detail', deal_id=deal.id) }}">{{ deal.title }}</a></td>
+                  <td><a href="{{ url_for('customers.detail', customer_id=deal.customer_id) }}">{{ deal.customer_name }}</a></td>
+                  <td><span class="badge stage-{{ deal.stage }}">{{ stage_labels[deal.stage] }}</span></td>
+                  <td class="number">{{ money(deal.amount) }}</td>
+                  <td class="date">{{ deal.updated_at[:10] }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty">No deals yet.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  <section class="panel table-panel" id="new-deal">
+    <h2>New deal</h2>
+    {% if customers %}
+      <form action="{{ url_for('deals.create') }}" method="post">
+        <label for="customer_id">Customer</label>
+        <select id="customer_id" name="customer_id" required>
+          <option value="">Select a customer</option>
+          {% for customer in customers %}
+            <option value="{{ customer.id }}" {% if form.get('customer_id') == customer.id|string %}selected{% endif %}>
+              {{ customer.name }}{% if customer.company %} · {{ customer.company }}{% endif %}
+            </option>
+          {% endfor %}
+        </select>
+        <div class="field-row">
+          <div>
+            <label for="title">Title</label>
+            <input id="title" name="title" maxlength="120" value="{{ form.get('title', '') }}" required>
+          </div>
+          <div>
+            <label for="amount">Amount, {{ workspace.currency }}</label>
+            <input id="amount" name="amount" type="number" min="0" max="100000000" step="1"
+                   value="{{ form.get('amount', '') }}" placeholder="0">
+          </div>
+        </div>
+        <button type="submit">Add deal</button>
+      </form>
+    {% else %}
+      <p class="empty">A deal belongs to a customer.
+        <a href="{{ url_for('customers.index') }}">Add a customer</a> first.</p>
+    {% endif %}
+  </section>
+{% endblock %}
