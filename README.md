@@ -24,15 +24,23 @@ python3 -m venv .venv
 
 Open [http://127.0.0.1:5000](http://127.0.0.1:5000). The app creates its SQLite database in `instance/` on first use.
 
-## Quick demo
+## Demo walkthrough
 
-1. Add a part with an unused code. Its starting stock is zero.
-2. Receive 10 units, then issue 2. The available quantity is 8.
-3. Try to issue 9. The app displays an error. The available quantity stays at 8, and the failed issue is absent from the movement history.
+A live copy runs at [dd-erp.darwins.space](https://dd-erp.darwins.space). Its data is reset every night.
+
+![Current stock and movement history after the walkthrough](docs/screenshot.png)
+
+| # | Action | Expected result |
+|---|--------|-----------------|
+| 1 | Add the part `SCR-610`, "Phone screen" | It appears in the stock list with 0 on hand |
+| 2 | Receive 10 units | 10 on hand, the history shows `+10` |
+| 3 | Issue 2 units | 8 on hand, the history shows `-2` |
+| 4 | Try to issue 9 units | The app displays an error, 8 on hand, the history still has two entries |
+| 5 | Stop the app and start it again | 8 on hand and both entries are still there |
 
 ## Demo catalog
 
-`demo_parts.json` contains the demo catalog. Its entries use a unique part code, a name, and optional opening stock.
+`demo_parts.json` contains four made-up phone parts to start with. Its entries use a unique part code, a name, and optional opening stock.
 
 ```json
 [

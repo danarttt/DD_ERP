@@ -74,6 +74,34 @@ class InventoryTest(unittest.TestCase):
                 self.assertEqual(self.move(direction, quantity, part_id).status_code, 400)
         self.assertEqual(self.snapshot(), ([("SCR-01", "Phone screen", 0)], []))
 
+    def test_quantity_and_part_must_be_plain_digits(self):
+        self.add_screen()
+        for quantity, part_id in (("1_0", 1), ("+5", 1), (" 5 ", 1), ("٥", 1), (5, " 1"), ("9" * 5000, 1)):
+            with self.subTest(quantity=quantity, part_id=part_id):
+                self.assertEqual(self.move("in", quantity, part_id).status_code, 400)
+        self.assertEqual(self.snapshot(), ([("SCR-01", "Phone screen", 0)], []))
+
+    def test_part_name_needs_visible_characters(self):
+        response = self.client.post("/parts", data={"sku": "scr-02", "name": "​"})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.snapshot(), ([], []))
+
+    def test_bundled_demo_catalog_loads(self):
+        source = Path(__file__).resolve().parent.parent / "demo_parts.json"
+        result = self.app.test_cli_runner().invoke(args=["seed-demo", str(source)])
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn("Added 4 part(s)", result.output)
+        parts, movements = self.snapshot()
+        self.assertEqual([stock for _, _, stock in parts], [12, 25, 6, 0])
+        self.assertEqual(movements, [(1, 12), (2, 25), (3, 6)])
+
+    def test_seed_reports_deeply_nested_json(self):
+        source = self.directory / "deep.json"
+        source.write_text("[" * 100_000, encoding="utf-8")
+        result = self.app.test_cli_runner().invoke(args=["seed-demo", str(source)])
+        self.assertEqual(result.exit_code, 1)
+        self.assertIn("nested too deeply", result.output)
+
     def test_seed_rerun_preserves_existing_stock(self):
         rows = [{"sku": "scr-01", "name": "Экран", "stock": 10}, {"sku": "CBL-01", "name": "Cable"}]
         result = self.seed(rows)

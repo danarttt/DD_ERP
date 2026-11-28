@@ -27,7 +27,9 @@ def open_database(path):
 def validate_part(sku, name):
     if not isinstance(sku, str) or not isinstance(name, str):
         raise ValueError("Part code and name must be text.")
-    sku, name = sku.strip(), name.strip()
+    sku = sku.strip()
+    # Drop control and zero-width characters so the name cannot look empty.
+    name = "".join(ch for ch in name if ch.isprintable()).strip()
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,31}", sku):
         raise ValueError("Use 1–32 letters, digits, hyphens or underscores for the part code.")
     if not 1 <= len(name) <= 100:
